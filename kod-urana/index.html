@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор Кода Урана</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тихий, точный навигационный прибор — без мистического шума
+   IDEA: астрономическая карта-планисфера: колесо Мандалы как циферблат
+   PICTURE: колесо 64 ворот, пройденная ретроградная дуга, текущая линия, ось полярности
+   COLOUR and TYPE: бирюза Урана + белая орхидея, малиновый акцент; Unbounded + Manrope
+   LAYOUT: шапка-полоса, результат с колесом крупно, ниже ввод, затем лента линий */
+:root{color-scheme:light dark;--bg:light-dark(#f7fafa,#0a1417);--card:light-dark(#ffffff,#10201f);--ink:light-dark(#122326,#e6f2f1);--mute:light-dark(#5b6f72,#8fa9a8);--line:light-dark(#d6e3e3,#21393a);--ura:light-dark(#1b8a95,#4cc5cf);--uraS:light-dark(#d9f0f1,#143537);--acc:light-dark(#c2306f,#ff6fa8);--head:light-dark(#1b8a95,#0f2d30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--head);color:#fff}
+h1{font:700 clamp(28px,5vw,44px)/1.05 Unbounded,sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;max-width:62ch;opacity:.9}
+h2{font:600 20px/1.2 Unbounded,sans-serif;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.5vw,28px)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center}
+@media(max-width:560px){.res{grid-template-columns:minmax(0,1fr)}}
+.big{font:700 clamp(56px,11vw,96px)/1 Unbounded,sans-serif;color:var(--ura);letter-spacing:-.02em}
+.gname{font-weight:700;font-size:19px;margin-top:6px}
+.sub{color:var(--mute);font-size:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin-top:14px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--uraS);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ura)}
+.fig{position:relative;aspect-ratio:1;width:100%;max-width:420px;margin:0 auto}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.phase{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--uraS);font-size:15px}
+form{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink)}.chk input{width:22px;min-height:22px}
+.calcBtn{min-height:52px;border-radius:26px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;font-size:17px;width:100%}
+.inf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:860px){.inf-grid{grid-template-columns:minmax(0,1fr)}}.inf-grid h3{margin:0 0 4px;font:700 16px/1.3 Manrope,sans-serif}.inf-grid p{margin:4px 0}.inf-grid>div{border-top:3px solid var(--ura);padding-top:10px}.inf-grid>div:first-child{border-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute)}.err{color:var(--acc);font-weight:600;font-size:15px}
+button.link{min-height:auto;padding:0;border:0;background:none;color:var(--ura);font-weight:700;text-decoration:underline;font-size:inherit}
+#more{padding-top:4px}#more summary{min-height:52px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:10px 16px;border-radius:14px;background:var(--ura);color:#fff;font-weight:700;font-size:16px;line-height:1.25}#more summary::-webkit-details-marker{display:none}#more summary::after{content:'▾';margin-left:auto;font-size:18px;transition:transform .2s}#more[open] summary::after{transform:rotate(180deg)}#more summary small{display:block;font-weight:500;font-size:13px;opacity:.9}#more summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}#more[open]{display:grid;gap:14px}
+.empty .grid>section:first-child{order:2}.empty .fig,.empty #sunNote,.empty #phase,.empty .bar,.empty #kv,.empty ~ * .x{display:none}main.empty>.wrap:not(.grid){display:none}
+.sunNote{margin-top:14px;font-size:15px}
+.glist{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.gi{border:1px solid var(--line);border-radius:12px;padding:10px 14px}.gi.now{border:2px solid var(--acc);background:var(--uraS)}.gd{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gsum{font-size:17px;margin:14px 0 6px}
+.tzbox{position:relative}.tzl{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;max-height:300px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15)}.tzl button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);background:none;padding:10px 12px;line-height:1.3}.tzl button:hover,.tzl button:focus-visible{background:var(--uraS)}.tzl small{display:block;color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}.tabs a{min-height:44px;display:inline-flex;align-items:center;padding:8px 18px;border-radius:22px;border:1px solid rgba(255,255,255,.6);color:#fff;text-decoration:none;font-weight:600}.tabs a.on{background:#fff;color:#14707a;border-color:#fff}.tabs a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.th{max-width:760px;margin:0 auto}.th h2{margin-top:36px}.th h2:first-child{margin-top:0}.th p,.th li{font-size:17px}.th ol,.th ul{padding-left:1.3em}.th li{margin:6px 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}.facts div{background:var(--uraS);border-radius:12px;padding:14px}.facts b{display:block;font:700 28px/1.1 Unbounded,sans-serif;color:var(--ura)}.facts span{font-size:14px;color:var(--mute)}
+.ex{border-left:4px solid var(--ura);background:var(--card);border-radius:0 12px 12px 0;padding:16px 18px;margin:16px 0}.ex p{margin:6px 0}.ex code{font:600 15px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.seq{font-variant-numeric:tabular-nums;line-height:1.9;font-size:15px;color:var(--mute)}.seq b{color:var(--acc)}
+.lt{max-width:420px}.lt td{padding:6px 10px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:22px;background:var(--ura);color:#fff;text-decoration:none;font-weight:600}
+.drop{margin-top:12px;border:2px dashed var(--ura);border-radius:14px;padding:18px;font-size:16px;background:var(--uraS)}.drop a{color:var(--ura);font-weight:700}.drop.over{background:var(--ura);color:#fff}
+.steps{counter-reset:s;list-style:none;padding:0}.steps>li{counter-increment:s;position:relative;padding-left:48px;margin:18px 0}.steps>li::before{content:counter(s);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;background:var(--ura);color:#fff;font:700 16px/34px Unbounded,sans-serif;text-align:center}.steps b{display:block;font-size:17px;margin-bottom:2px}
+.bk-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:6px}.bk-head h2{margin:0}.bk-tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn2{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;background:var(--ura);color:#fff;font-weight:600;cursor:pointer;font-size:15px}.btn2:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.bk-info{display:flex;flex-wrap:wrap;gap:6px 8px;margin:12px 0}.bk-info span{background:var(--uraS);border-radius:8px;padding:4px 10px;font-size:14px}
+.bk-line{border-radius:12px;padding:12px 14px;margin:8px 0;border:1px solid var(--line)}.bk-line.now{border:2px solid var(--acc);background:light-dark(#fff5f9,#2a1420)}.bk-line h3,.bk-sec h3{margin:0 0 4px;font:700 16px/1.3 Manrope,sans-serif}.bk-line .tag{color:var(--acc);font-size:13px;font-weight:700;margin-left:6px}
+.bk-line p,.bk-sec p{margin:4px 0;font-size:16px}.bk-sec{margin-top:16px}.bk-sec ul{margin:4px 0;padding-left:1.2em}
+.bk-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}@media(max-width:760px){.bk-cols{grid-template-columns:minmax(0,1fr)}}
+details.bk summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ura)}
+.ln{color:var(--mute);font-size:13px;display:block}
+.auto{font-size:14px;color:var(--mute)}.auto b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.on{background:var(--ura);color:#fff;border-color:var(--ura)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cur td{background:var(--uraS);font-weight:700}
+.gl{font-weight:700;color:var(--ura);white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:12px;max-width:75ch}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}.tools label{min-width:150px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){#cur{transition:transform .6s ease}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band"><div class="wrap">
+<h1>Код Урана</h1>
+<p>Ретроградный счётчик по книге: от Чёрного Солнца назад по Колесу Мандалы, одна линия ≈ 2,625 месяца, 384 линии за 84 года.</p>
+<p style="font-size:13px;opacity:.75;margin-top:6px">Версия от 02.12.2026, 10:40</p>
+<nav class="tabs"><a href="#calc" id="tCalc">Калькулятор</a><a href="#theory" id="tTheory">Теория</a><a href="#help" id="tHelp">Как пользоваться</a></nav>
+</div></header>
+<main class="band empty" id="pCalc"><div class="wrap grid">
+<section class="card" aria-live="polite">
+ <div class="res">
+  <div>
+   <div class="sub" id="forDate"></div>
+   <div class="big" id="bigGL">—</div>
+   <div class="gname" id="gName">Введите дату, время и город рождения и нажмите «Рассчитать»</div>
+   <div class="sub" id="lName"></div>
+   <div class="bar"><i id="prog" style="width:0"></i></div>
+   <dl class="kv" id="kv"></dl>
+  </div>
+  <div class="fig"><svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Колесо Мандалы с пройденной ретроградной дугой"></svg></div>
+ </div>
+ <div class="sunNote" id="sunNote"></div>
+ <div class="phase" id="phase"></div>
+</section>
+<section class="card">
+ <h2>Данные</h2>
+ <form id="f" autocomplete="off" novalidate>
+  <label>Дата рождения<input type="text" id="bd" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"></label>
+  <label>Время рождения<input type="time" id="bt" value="12:00"><span class="hint">Важно: без точного времени линия может сдвинуться</span></label>
+  <div class="tzbox"><label>Город рождения<input type="search" id="tzq" placeholder="Начните вводить город…" autocomplete="off" enterkeyhint="search"></label><input type="hidden" id="tz"><div id="tzl" class="tzl" role="listbox" hidden></div></div>
+  <div class="sub" id="tdLine">Считаем на <b id="tdShow"></b> · <button type="button" class="link" id="tdEdit">изменить дату</button></div>
+  <label id="tdBox" hidden>На какую дату считать<input type="text" id="td" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10"></label>
+  <button type="button" id="calc" class="calcBtn">Рассчитать</button>
+  <div class="err" id="dateHint" hidden>Проверьте даты: нужно ДД.ММ.ГГГГ, например 15.03.1990</div>
+  <div class="sub" id="dirty" hidden>Данные изменены — нажмите «Рассчитать».</div>
+  <details id="more"><summary><span>Дополнительно<small>Способ счёта: по дням или по месяцам · Солнце вручную</small></span></summary>
+   <label class="chk"><input type="checkbox" id="man"> Задать Чёрное Солнце вручную (если расчёт не совпадает с бодиграфом)</label>
+   <div class="row" id="manRow" hidden>
+    <label>Ворота Солнца<select id="mg"></select></label>
+    <label>Линия (профиль)<select id="ml"></select></label>
+   </div>
+   <label>Способ счёта<select id="mode"><option value="d" selected>По дням — точный расчёт</option><option value="m">По полным месяцам — как в таблицах книги</option></select></label>
+  </details>
+ </form>
+</section>
+</div>
+<div class="wrap" style="margin-top:24px"><section class="card" id="gCard">
+ <h2>Расчёт дат по теме ворот</h2>
+ <p class="sub" style="margin:0 0 12px">Выберите ворота — калькулятор покажет, когда шла (идёт или придёт) эта тема и каждая её линия. Удобно для разбора прошлого.</p>
+ <label style="max-width:420px">Ворота<select id="gq"></select></label>
+ <div id="gRes"></div>
+</section></div>
+<div class="wrap" style="margin-top:24px"><section class="card">
+ <h2 id="infTitle">Ворота и линия</h2>
+ <div id="infBody"></div>
+ <p class="note">Общие значения ворот и линий по системе Дизайна Человека, кратко.</p>
+</section></div>
+<div class="wrap" style="margin-top:24px" id="tlCard"><section class="card">
+ <h2>Лента линий</h2>
+ <div class="tools">
+  <label>Показать<select id="view"><option value="near">Рядом с датой расчёта</option><option value="all">Все 384 линии</option></select></label>
+ </div>
+ <p class="sub" id="viewHelp" style="margin:0 0 12px"></p>
+ <table class="stack"><thead><tr><th>Тема</th><th>Линия</th><th>Ворота</th><th>Начало</th><th>Конец</th><th>Возраст на начало</th></tr></thead><tbody id="tb"></tbody></table>
+ <p class="note">Начало линии — дата, когда коэффициент переходит границу линии: по дням — точный день, по месяцам — «месячный день рождения», как в таблицах книги. Полярность — та же линия в противоположных воротах.</p>
+</section></div>
+</main>
+<section class="band" id="pHelp" hidden><div class="th">
+<h2>Как открыть файл на телефоне</h2>
+<ol class="steps">
+<li><b>Сохраните файл</b>В Telegram нажмите на файл → меню «⋮» → «Сохранить в загрузки».</li>
+<li><b>Найдите его в «Файлах»</b>Откройте приложение «Файлы» (или «Менеджер файлов») → «Загрузки».</li>
+<li><b>Откройте через Chrome</b>Удерживайте палец на файле → «Открыть с помощью» → <b style="display:inline">Chrome</b>. Если файл открылся в другом приложении и в поля ничего не ввести — значит, это не Chrome: вернитесь и выберите Chrome.</li>
+<li><b>Проверьте версию</b>В шапке калькулятора написана дата версии. Если она старая — удалите из «Загрузок» прежние копии файла и откройте новую.</li>
+</ol>
+<p class="note">На iPhone встроенный просмотр файлов может не запускать калькулятор — удобнее открыть его на Android или компьютере.</p>
+
+<h2>Как считать</h2>
+<ol class="steps">
+<li><b>Дата рождения</b>Наберите цифрами, точки встанут сами: 15031990 → 15.03.1990.</li>
+<li><b>Время рождения</b>Важно: за сутки Солнце проходит почти целую линию. Если время неизвестно, оставьте 12:00, но обязательно сверьте Солнце с бодиграфом (шаг 5).</li>
+<li><b>Город рождения</b>Начните вводить город («харь», «рим») и выберите его из списка.</li>
+<li><b>Нажмите «Рассчитать»</b>По умолчанию считается на сегодня. Чтобы посмотреть другую дату, нажмите «изменить дату» над кнопкой.</li>
+<li><b>Сверьте Солнце</b>В результате написано «Чёрное Солнце: …». Если в вашем бодиграфе другие ворота или линия, нажмите «Не совпадает?» и выберите их вручную, затем снова «Рассчитать».</li>
+<li><b>Результат</b>Крупно — текущие ворота и линия, рядом колесо с пройденным путём. Ниже — значение ворот и линии и лента линий с датами.</li>
+<li><b>Даты по теме ворот</b>В блоке «Расчёт дат по теме ворот» выберите ворота — появятся даты всей темы и каждой её линии, с пометкой «прошла», «идёт сейчас» или «впереди».</li>
+</ol>
+<p><a class="btn" href="#calc">Перейти к калькулятору</a></p>
+</div></section>
+<section class="band" id="pTheory" hidden><div class="th">
+<h2>Что мы считаем</h2>
+<p>По модели из книги, у каждого человека кроме натального Урана в бодиграфе есть ещё «ретроградный» уранический цикл. Натальный Уран — это фиксированные точки обусловленности. Ретроградный цикл — это маршрут сознания по всем 384 линиям Мандалы за 84 года, один оборот Урана вокруг Солнца. Автор называет его алгоритмом разобуславливания: каждая тема проходит через жизнь в своё время, и её можно наблюдать, а не проживать вслепую через ум.</p>
+<div class="facts"><div><b>84</b><span>года — полный цикл Урана</span></div><div><b>384</b><span>линии: 64 ворот × 6</span></div><div><b>2,625</b><span>месяца (≈80 дней) на одну линию</span></div></div>
+<p>1008 месяцев (84 × 12) делятся на 384 линии — отсюда 2,625 месяца на тему.</p>
+
+<h2>Направление — назад</h2>
+<ul>
+<li><b>Старт</b> — Чёрное Солнце (Солнце Личности): его ворота и линия, она же первая цифра профиля.</li>
+<li><b>Ворота</b> идут против обычного порядка Мандалы, как Лунные Узлы и прецессия равноденствий: если транзиты идут 59 → 40 → 64, то здесь 64 → 40 → 59.</li>
+<li><b>Линии</b> внутри ворот тоже идут сверху вниз: 6 → 5 → 4 → 3 → 2 → 1.</li>
+<li><b>Первая линия пути</b> — на шаг позади линии рождения. Родился на 51.5 — путь начинается с 51.4.</li>
+</ul>
+<p class="seq">Порядок Мандалы (вперёд): 41 19 13 49 30 55 37 63 22 36 25 17 21 51 42 3 27 24 2 23 8 20 16 35 45 12 15 52 39 53 62 56 31 33 7 4 29 59 40 64 47 6 46 18 48 57 32 50 28 44 1 43 14 34 9 5 26 11 10 58 38 54 61 60. Счёт ведём справа налево от своих ворот.</p>
+
+<h2>Этапы жизни</h2>
+<ul>
+<li><b>0–30 лет, «сатурнианский кокон».</b> Программа уже идёт (примерно 23 ворот), но почти не осознаётся — черновик жизни.</li>
+<li><b>~30 лет, Возврат Сатурна.</b> Появляется возможность увидеть механику пройденного.</li>
+<li><b>~42 года, Оппозиция Урана.</b> Середина цикла: темы начинают отзываться через полярность — противоположные ворота оси. Автор называет это «вторым шансом» вернуть силу, застывшую в детских сценариях.</li>
+<li><b>84 года, Возврат Урана.</b> Цикл замыкается.</li>
+</ul>
+<p>Полярность — те же номера линии в противоположных воротах оси: у 53.5 это 54.5.</p>
+
+<h2>Алгоритм по шагам</h2>
+<ol>
+<li><b>Возраст в полных месяцах</b> на дату расчёта. Не округлять: месяц в счёт, только если он полностью прожит.</li>
+<li><b>Линии:</b> месяцы ÷ 2,625.</li>
+<li><b>«Хвостик»:</b> вычесть (линия рождения − 1) — это линии, которые остаются до конца стартовых ворот.</li>
+<li><b>Коэффициент:</b> результат ÷ 6. Целая часть — сколько ворот пройдено полностью.</li>
+<li><b>Ворота:</b> от своих ворот Солнца отсчитать влево это число ворот; текущие — следующие.</li>
+<li><b>Линия:</b> по дробной части коэффициента.</li>
+</ol>
+<table class="lt"><thead><tr><th>Дробь</th><th>Линия</th></tr></thead><tbody>
+<tr><td>0,000–0,166</td><td>6</td></tr><tr><td>0,167–0,333</td><td>5</td></tr><tr><td>0,334–0,500</td><td>4</td></tr><tr><td>0,501–0,666</td><td>3</td></tr><tr><td>0,667–0,833</td><td>2</td></tr><tr><td>0,834–1,000</td><td>1</td></tr></tbody></table>
+
+<h2>Пример: Ра Уру Ху и Голос</h2>
+<div class="ex">
+<p>Родился 9 апреля 1948, Чёрное Солнце <b>51.5</b>. Встреча с Голосом — 3 января 1987.</p>
+<p>1. Возраст: 38 лет 8 месяцев = <code>464</code> месяца (январь не прожит полностью).</p>
+<p>2. Линии: <code>464 ÷ 2,625 = 176,76</code></p>
+<p>3. Хвостик: <code>5 − 1 = 4</code> → <code>176,76 − 4 = 172,76</code></p>
+<p>4. Коэффициент: <code>172,76 ÷ 6 = 28,794</code> → 28 ворот пройдено, идут 29-е.</p>
+<p>5. Влево от 51: 21, 17, 25, 36, 22, 63, 37, 55, 30, 49, 13, 19, 41, 60, 61, 54, 38, 58, 10, 11, 26, 5, 9, 34, 14, 43, 1, 44 — это 28, а 29-е — <b>28</b>.</p>
+<p>6. Дробь 0,794 → 2-я линия. Итог: <b>28.2</b>, «Сделка с дьяволом» — близко к переходу на 28.1.</p>
+</div>
+<p>Тем же способом на день ухода Ра, 12 марта 2011, выходит 53.5, а следующей должна была стать 54.4 — линия, которую он сам считал самой загадочной.</p>
+<p><a class="btn" href="#calc" id="tryRa">Открыть этот пример в калькуляторе</a></p>
+
+<h2>Как работать с результатом</h2>
+<ul>
+<li>Точность важнее всего: ошибка на месяц может сдвинуть на соседнюю линию.</li>
+<li>Первые разы стоит пройти расчёт руками — так понятна логика сдвига, а калькулятор становится проверкой.</li>
+<li>Не подгонять жизнь под формулу и не искать громких совпадений: смысл — наблюдать текущую тему и её изнанку, а не ждать «бинго».</li>
+<li>Тексты линий автор сверяет с «Рейв И-Цзин» Ра Уру Ху.</li>
+</ul>
+<p class="note">Это авторская символическая модель, а не астрономический или научный метод.</p>
+</div></section>
+<script>
+{
+const ORDER=[41,19,13,49,30,55,37,63,22,36,25,17,21,51,42,3,27,24,2,23,8,20,16,35,45,12,15,52,39,53,62,56,31,33,7,4,29,59,40,64,47,6,46,18,48,57,32,50,28,44,1,43,14,34,9,5,26,11,10,58,38,54,61,60];
+const idxOf=g=>ORDER.indexOf(g);
+const mod=(a,n)=>((a%n)+n)%n;
+// Apparent geocentric solar longitude (Meeus ch.25), deg. jd in UT (ΔT ignored, ~1 min)
+function sunLon(ms){
+  const jd=ms/86400000+2440587.5,T=(jd-2451545)/36525,r=Math.PI/180;
+  const L0=280.46646+36000.76983*T+0.0003032*T*T;
+  const M=(357.52911+35999.05029*T-0.0001537*T*T)*r;
+  const C=(1.914602-0.004817*T-0.000014*T*T)*Math.sin(M)+(0.019993-0.000101*T)*Math.sin(2*M)+0.000289*Math.sin(3*M);
+  const Om=(125.04-1934.136*T)*r;
+  return mod(L0+C-0.00569-0.00478*Math.sin(Om),360);
+}
+function lonToGL(lon){
+  const d=mod(lon-302,360),i=Math.floor(d/5.625);
+  return {gate:ORDER[i],line:Math.min(6,Math.floor((d-i*5.625)/0.9375)+1),lon};
+}
+function tzOffsetMs(zone,ms){
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const p={};for(const x of f.formatToParts(new Date(ms)))p[x.type]=x.value;
+  const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second);
+  return asUTC-Math.floor(ms/1000)*1000;
+}
+function localToUTC(y,mo,d,h,mi,zone){
+  const guess=Date.UTC(y,mo-1,d,h,mi);
+  let u=guess-tzOffsetMs(zone,guess);
+  u=guess-tzOffsetMs(zone,u);
+  return u;
+}
+// calendar dates as {y,m,d}
+const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+function addMonths(b,k){
+  const t=b.m-1+k,y=b.y+Math.floor(t/12),m=mod(t,12)+1;
+  return {y,m,d:Math.min(b.d,dim(y,m))};
+}
+
+function fullMonths(b,D){
+  let k=(D.y-b.y)*12+(D.m-b.m);
+  if(cmp(addMonths(b,k),D)>0)k--;
+  return k;
+}
+// j = sequential line index since birth (0 = one step behind birth line)
+function lineAt(sunGate,sunLine,j){
+  const p=j-(sunLine-1);
+  const off=Math.floor(p/6)+1;
+  const gate=ORDER[mod(idxOf(sunGate)-off,64)];
+  const line=6-mod(p,6);
+  return {j,gate,line,theme:off,polar:ORDER[mod(idxOf(gate)+32,64)]};
+}
+const jFromMonths=M=>Math.floor(8*M/21);           // M/2.625
+const monthsForJ=j=>Math.ceil(21*j/8);
+let MODE='d';const MONTH_DATES=true;const LD=84*365.2425/384;
+const dnum=d=>Date.UTC(d.y,d.m-1,d.d)/86400000;
+const addDays=(b,n)=>{const t=new Date((dnum(b)+n)*86400000);return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate()}};
+const tOf=(b,D)=>MODE==='d'?(dnum(D)-dnum(b))/LD:fullMonths(b,D)/2.625;
+const jOf=(b,D)=>MODE==='d'?Math.floor((dnum(D)-dnum(b))/LD):jFromMonths(fullMonths(b,D));
+const startOf=(b,j)=>MODE==='d'?addDays(b,Math.ceil(j*LD)):addMonths(b,monthsForJ(j));
+function compute(birth,sunGate,sunLine,D){
+  const M=fullMonths(birth,D),t=tOf(birth,D),j=jOf(birth,D);
+  const x=(t-(sunLine-1))/6;
+  const cur=lineAt(sunGate,sunLine,j);
+  const a0=addMonths(birth,M),a1=addMonths(birth,M+1),ed=dnum(D)-dnum(a0),fm=M+ed/(dnum(a1)-dnum(a0));
+  return {M,ed,fm,t,x,j,cur,days:dnum(D)-dnum(birth),start:startOf(birth,j),end:startOf(birth,j+1)};
+}
+
+const GN={1:'Самовыражение',2:'Направление Себя',3:'Упорядочивание',4:'Формулирование',5:'Фиксированные ритмы',6:'Трение',7:'Роль Себя',8:'Вклад',9:'Фокус',10:'Поведение Себя',11:'Идеи',12:'Осторожность',13:'Слушатель',14:'Владение Великим',15:'Крайности',16:'Навыки',17:'Мнения',18:'Корректировка',19:'Стремление',20:'Сейчас',21:'Охотник',22:'Открытость',23:'Ассимиляция',24:'Рационализация',25:'Дух Себя',26:'Эгоист',27:'Забота',28:'Игрок',29:'Согласие',30:'Признание чувств',31:'Влияние',32:'Длительность',33:'Уединение',34:'Сила',35:'Перемены',36:'Кризис',37:'Дружба',38:'Борьба',39:'Провокация',40:'Одиночество',41:'Сжатие',42:'Рост',43:'Озарение',44:'Бдительность',45:'Собиратель',46:'Решимость Себя',47:'Реализация',48:'Глубина',49:'Принципы',50:'Ценности',51:'Шок',52:'Неподвижность',53:'Начала',54:'Амбиции',55:'Дух',56:'Стимуляция',57:'Интуитивная ясность',58:'Жизненность',59:'Сексуальность',60:'Принятие',61:'Внутренняя Истина',62:'Детали',63:'Сомнение',64:'Замешательство'};
+const LN=['','Исследователь','Отшельник','Мученик','Опортунист','Еретик','Ролевая модель'];
+const PRE=[
+ {k:'Ра: Голос',bd:'1948-04-09',bt:'00:14',tz:'America/Montreal',td:'1987-01-03'},
+ {k:'Ра: уход',bd:'1948-04-09',bt:'00:14',tz:'America/Montreal',td:'2011-03-12'}];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>pad(d.d)+'.'+pad(d.m)+'.'+d.y;
+const iso=d=>d.y+'-'+pad(d.m)+'-'+pad(d.d);
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return {y,m,d}};
+const age=M=>Math.floor(M/12)+'\u00a0л '+(M%12)+'\u00a0м';
+const todayISO=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+let zones=[];try{zones=Intl.supportedValuesOf('timeZone')}catch(e){zones=['UTC']}
+for(const p of PRE)if(!zones.includes(p.tz))zones.push(p.tz);
+const myTz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+if(!zones.includes(myTz))zones.push(myTz);
+const RU={'Europe/Kyiv':'Киев, Харьков, Одесса, Днепр, Львов, Запорожье','Europe/Kiev':'Киев, Харьков, Одесса, Днепр, Львов, Запорожье','Europe/Uzhgorod':'Ужгород','Europe/Zaporozhye':'Запорожье','Europe/Simferopol':'Симферополь, Севастополь','Europe/Moscow':'Москва, Санкт-Петербург','Europe/Minsk':'Минск','Europe/Chisinau':'Кишинёв','Europe/Warsaw':'Варшава, Краков','Europe/Berlin':'Берлин, Мюнхен','Europe/Rome':'Рим, Милан, Анцио','Europe/Paris':'Париж','Europe/London':'Лондон','Europe/Madrid':'Мадрид, Барселона','Europe/Prague':'Прага','Europe/Vienna':'Вена','Europe/Budapest':'Будапешт','Europe/Bucharest':'Бухарест','Europe/Sofia':'София','Europe/Athens':'Афины','Europe/Istanbul':'Стамбул, Анкара','Europe/Riga':'Рига','Europe/Vilnius':'Вильнюс','Europe/Tallinn':'Таллин','Europe/Helsinki':'Хельсинки','Europe/Stockholm':'Стокгольм','Europe/Amsterdam':'Амстердам','Europe/Brussels':'Брюссель','Europe/Zurich':'Цюрих','Europe/Lisbon':'Лиссабон','Europe/Belgrade':'Белград','Europe/Samara':'Самара','Europe/Volgograd':'Волгоград','Europe/Kaliningrad':'Калининград','Asia/Yekaterinburg':'Екатеринбург, Тюмень, Тобольск','Asia/Omsk':'Омск','Asia/Novosibirsk':'Новосибирск','Asia/Krasnoyarsk':'Красноярск','Asia/Irkutsk':'Иркутск','Asia/Yakutsk':'Якутск','Asia/Vladivostok':'Владивосток','Asia/Tbilisi':'Тбилиси','Asia/Yerevan':'Ереван','Asia/Baku':'Баку','Asia/Almaty':'Алматы','Asia/Tashkent':'Ташкент','Asia/Bishkek':'Бишкек','Asia/Jerusalem':'Иерусалим, Тель-Авив','Asia/Dubai':'Дубай','Asia/Bangkok':'Бангкок','Asia/Shanghai':'Пекин, Шанхай','Asia/Tokyo':'Токио','Asia/Kolkata':'Дели, Мумбаи','Asia/Makassar':'Бали','America/New_York':'Нью-Йорк, Майами','America/Chicago':'Чикаго','America/Denver':'Денвер','America/Los_Angeles':'Лос-Анджелес','America/Toronto':'Торонто, Монреаль','America/Montreal':'Монреаль','America/Sao_Paulo':'Сан-Паулу','America/Mexico_City':'Мехико','Africa/Johannesburg':'Йоханнесбург, Претория','Africa/Cairo':'Каир','Australia/Sydney':'Сидней','UTC':'UTC'};
+const offTxt=z=>{try{const o=Math.round(tzOffsetMs(z,Date.now())/60000),a=Math.abs(o);return 'UTC'+(o<0?'−':'+')+Math.floor(a/60)+(a%60?':'+pad(a%60):'')}catch(e){return ''}};
+const tzLabel=z=>RU[z]?RU[z].split(',')[0]+' · '+z:z;
+const TZ=zones.sort().map(z=>({z,ru:RU[z]||'',key:(z+' '+(RU[z]||'')).toLowerCase().replace(/_/g,' ')}));
+function tzList(q){q=q.trim().toLowerCase();
+ let a=q?TZ.filter(t=>t.key.includes(q)):TZ.filter(t=>t.ru);
+ a.sort((x,y)=>(!!y.ru-!!x.ru));a=a.slice(0,40);
+ $('tzl').innerHTML=a.length?a.map(t=>`<button type="button" role="option" data-z="${esc(t.z)}">${esc(t.ru||t.z.replace(/_/g,' '))}<small>${esc(t.z)} · сейчас ${offTxt(t.z)}</small></button>`).join(''):'<div class="sub" style="padding:10px 12px">Ничего не найдено — попробуйте ближайший крупный город или название по-английски</div>';
+ $('tzl').hidden=false}
+$('tzq').addEventListener('focus',()=>{$('tzq').select();tzList('')});
+$('tzq').addEventListener('input',()=>tzList($('tzq').value));
+$('tzl').addEventListener('mousedown',e=>e.preventDefault());
+$('tzl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tz').value=b.dataset.z;$('tzq').value=tzLabel(b.dataset.z);$('tzl').hidden=true;$('tzq').blur();liveHint();markDirty()});
+$('tzq').addEventListener('blur',()=>{$('tzl').hidden=true;$('tzq').value=tzLabel($('tz').value)});
+const gOpts=ORDER.slice().sort((a,b)=>a-b).map(g=>`<option value="${g}">${g} — ${GN[g]}</option>`).join('');
+$('mg').innerHTML=gOpts;$('gq').innerHTML=gOpts;
+$('ml').innerHTML=[1,2,3,4,5,6].map(l=>`<option value="${l}">${l} — ${LN[l]}</option>`).join('');
+
+const toDisp=s=>{const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const toIso=s=>{const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s);if(!m)return '';const d=+m[1],mo=+m[2],y=+m[3];if(mo<1||mo>12||d<1||d>dim(y,mo))return '';return m[3]+'-'+m[2]+'-'+m[1]};
+const mask=el=>{const v=el.value.replace(/\D/g,'').slice(0,8);el.value=v.length>4?v.slice(0,2)+'.'+v.slice(2,4)+'.'+v.slice(4):v.length>2?v.slice(0,2)+'.'+v.slice(2):v};
+function setForm(o){$('bd').value=toDisp(o.bd);$('bt').value=o.bt||'12:00';$('tz').value=o.tz;$('tzq').value=tzLabel(o.tz);$('td').value=toDisp(o.td||todayISO());$('tdBox').hidden=!(o.td&&o.td!==todayISO());if(o.mode)$('mode').value=o.mode;
+ $('man').checked=!!o.man;if(o.man){$('mg').value=o.man[0];$('ml').value=o.man[1]}}
+function getForm(){return {bd:toIso($('bd').value),bt:$('bt').value||'12:00',tz:$('tz').value,td:toIso($('td').value),man:$('man').checked?[+$('mg').value,+$('ml').value]:null,mode:$('mode').value}}
+let active=-1;
+
+function sunFor(o){
+ const b=parse(o.bd),[h,mi]=o.bt.split(':').map(Number);
+ const u=localToUTC(b.y,b.m,b.d,h,mi,o.tz),s=lonToGL(sunLon(u));
+ return s;
+}
+const P=(r,a)=>{const t=(180-a)*Math.PI/180;return [200+r*Math.cos(t),200-r*Math.sin(t)]};
+function wedge(a0,a1,r0,r1){const [x0,y0]=P(r1,a0),[x1,y1]=P(r1,a1),[x2,y2]=P(r0,a1),[x3,y3]=P(r0,a0),lg=(a1-a0)>180?1:0;
+ return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r1} ${r1} 0 ${lg} 0 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r0} ${r0} 0 ${lg} 1 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`}
+const lonOf=(g,l)=>302+ORDER.indexOf(g)*5.625+(l-1)*0.9375;
+function label(g,l,r,txt,cls){const [x,y]=P(r,lonOf(g,l)+0.47);return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" text-anchor="middle" dominant-baseline="central">${txt}</text>`}
+function drawWheel(sg,sl,j,cur){
+ let s=`<style>.t{font:700 21px Unbounded,sans-serif;fill:var(--ink)}.tc{font:700 24px Unbounded,sans-serif;fill:var(--acc)}.tm{font:600 17px Manrope,sans-serif;fill:var(--mute)}</style>`;
+ s+=`<circle cx="200" cy="200" r="134" fill="none" stroke="var(--line)" stroke-width="44"/>`;
+ const n=Math.min(j,383);let passed='';
+ for(let k=0;k<=n;k++){const L=lineAt(sg,sl,k),a=lonOf(L.gate,L.line);passed+=wedge(a,a+0.9375,112,156)}
+ s+=`<path d="${passed}" fill="var(--ura)" opacity=".55"/>`;
+ for(let i=0;i<64;i++){const [x0,y0]=P(112,302+i*5.625),[x1,y1]=P(156,302+i*5.625);s+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="var(--card)" stroke-width="1.2"/>`}
+ const a=lonOf(cur.gate,cur.line);
+ s+=`<path d="${wedge(a,a+0.9375,106,164)}" fill="var(--acc)"/>`;
+ const pa=lonOf(cur.polar,cur.line);
+ s+=`<path d="${wedge(pa,pa+0.9375,106,164)}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
+ const [px,py]=P(102,pa+0.47),[cx,cy]=P(102,a+0.47);
+ s+=`<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--acc)" stroke-dasharray="3 5" opacity=".6"/>`;
+ const ba=lonOf(sg,sl);s+=`<path d="${wedge(ba,ba+0.9375,156,168)}" fill="var(--ink)"/>`;
+ s+=label(cur.gate,cur.line,182,cur.gate,'tc')+label(cur.polar,cur.line,182,cur.polar,'t')+(sg!==cur.gate&&sg!==cur.polar?label(sg,sl,184,'☉'+sg,'t'):'');
+ s+=`<text x="200" y="182" text-anchor="middle" class="tm">тема</text><text x="200" y="216" text-anchor="middle" style="font:700 36px Unbounded,sans-serif;fill:var(--ink)">${((cur.theme-1)%64+64)%64+1}<tspan style="font:600 18px Manrope;fill:var(--mute)"> /64</tspan></text>`;
+ $('wheel').innerHTML=s;
+}
+function phase(M){
+ if(M<360)return '<b>Сатурнианский кокон (0–30 лет).</b> Программа уже идёт, но осознаётся слабо — черновик жизни.';
+ if(M<504)return '<b>После Возврата Сатурна (30–42).</b> Время осознавать механику пройденного.';
+ if(M<1008)return '<b>После Оппозиции Урана (42–84).</b> Темы приходят через полярности осей — «второй шанс».';
+ return '<b>После Возврата Урана (84+).</b> Второй круг по тем же 384 линиям.';
+}
+const ICH={1:'Творчество',2:'Исполнение',3:'Начальная трудность',4:'Недоразвитость',5:'Необходимость ждать',6:'Тяжба',7:'Войско',8:'Приближение',9:'Воспитание малым',10:'Наступление',11:'Расцвет',12:'Упадок',13:'Родня',14:'Обладание великим',15:'Смирение',16:'Вольность',17:'Последование',18:'Исправление порчи',19:'Посещение',20:'Созерцание',21:'Стиснутые зубы',22:'Убранство',23:'Разорение',24:'Возврат',25:'Беспорочность',26:'Воспитание великим',27:'Питание',28:'Переразвитие великого',29:'Повторная опасность',30:'Сияние',31:'Взаимодействие',32:'Постоянство',33:'Бегство',34:'Мощь великого',35:'Восход',36:'Поражение света',37:'Домашние',38:'Разлад',39:'Препятствие',40:'Разрешение',41:'Убыль',42:'Приумножение',43:'Выход',44:'Перечение',45:'Воссоединение',46:'Подъём',47:'Истощение',48:'Колодец',49:'Смена',50:'Жертвенник',51:'Молния',52:'Сосредоточенность',53:'Течение',54:'Невеста',55:'Изобилие',56:'Странствие',57:'Проникновение',58:'Радость',59:'Раздробление',60:'Ограничение',61:'Внутренняя правда',62:'Переразвитие малого',63:'Уже конец',64:'Ещё не конец'};
+const CEN={'Теменной':[64,61,63],'Аджна':[47,24,4,17,43,11],'Горловой':[62,23,56,35,12,45,33,8,31,20,16],'G-центр':[7,1,13,25,46,2,15,10],'Эго (Сердце)':[21,40,26,51],'Сакральный':[5,14,29,59,9,3,42,27,34],'Селезёночный':[48,57,44,50,32,28,18],'Солнечное сплетение':[6,37,22,36,30,55,49],'Корневой':[53,60,52,19,39,41,58,38,54]};
+const centerOf=g=>Object.keys(CEN).find(k=>CEN[k].includes(g));
+const GA={1:'Творческая сила индивидуального самовыражения.',2:'Внутренний компас: чувство направления, куда двигаться.',3:'Рождение нового порядка из хаоса, мутация через трудности начала.',4:'Логические ответы и формулы, которые ещё нужно проверить.',5:'Естественные ритмы и привычки, ожидание своего времени.',6:'Эмоциональные границы: близость или трение в отношениях.',7:'Роль ведущего, который направляет через пример и логику.',8:'Вклад своей уникальности в общее дело.',9:'Сосредоточенность на деталях, сила малых шагов.',10:'Любовь к себе, поведение, верное своей природе.',11:'Поток идей и образов, которые хочется разделить.',12:'Осторожность в выражении, слово, сказанное в нужное настроение.',13:'Слушатель, который хранит чужие истории и опыт.',14:'Ресурсы и энергия, способность распоряжаться ими.',15:'Любовь к человечеству, принятие крайностей и ритмов.',16:'Навыки и энтузиазм, совершенствование через повторение.',17:'Мнения и логические схемы, взгляд на будущее.',18:'Корректировка: желание исправить то, что работает не так.',19:'Чувствительность к потребностям, стремление к близости и ресурсам.',20:'Присутствие в моменте, осознанность «здесь и сейчас».',21:'Контроль над материальным миром и своей территорией.',22:'Эмоциональная открытость, грация и обаяние в нужном настроении.',23:'Ассимиляция: умение просто объяснить индивидуальное знание.',24:'Рационализация: возвращение к мысли, пока не придёт понимание.',25:'Невинность и универсальная любовь, дух Себя.',26:'Умение подать и убедить, сила передачи.',27:'Забота и питание других, ответственность за близких.',28:'Поиск смысла, готовность рисковать ради цели.',29:'Согласие и преданность опыту, умение сказать «да».',30:'Сила желания и эмоционального огня, жажда переживаний.',31:'Демократическое лидерство, влияние через признание других.',32:'Инстинкт преемственности: что сохранить, а что отпустить.',33:'Уединение и память, осмысление пережитого.',34:'Чистая сила и мощь, проявленная в действии.',35:'Жажда нового опыта и перемен.',36:'Эмоциональный кризис как путь к зрелости и человечности.',37:'Дружба, семья и договорённости, на которых держится община.',38:'Борьба за смысл, упорство против препятствий.',39:'Провокация, которая пробуждает дух.',40:'Одиночество и отдых после труда, ценность своего времени.',41:'Сжатие: начало новых переживаний, фантазия и желание.',42:'Рост: доведение циклов до завершения.',43:'Озарение: внезапное индивидуальное знание.',44:'Бдительность: память о прошлом, чутьё на людей.',45:'Собиратель: распределение ресурсов и забота о своих.',46:'Решимость тела, удача быть в нужное время в нужном месте.',47:'Реализация: осмысление прошлого опыта до озарения.',48:'Глубина: источник знания и талантов, страх его нехватки.',49:'Принципы и революция: отказ от того, что больше не служит.',50:'Ценности: хранитель законов и ответственности племени.',51:'Шок: смелость первым сделать шаг в неизвестное.',52:'Неподвижность: сосредоточенность и терпение.',53:'Начала: давление начать новый цикл.',54:'Амбиции: стремление к подъёму и трансформации.',55:'Дух: изобилие и смена настроений, вера.',56:'Стимуляция: рассказчик, который делится опытом.',57:'Интуитивная ясность в настоящем моменте.',58:'Жизненность: радость и стремление улучшать.',59:'Сексуальность: близость, преодоление барьеров.',60:'Принятие ограничений как основы для мутации.',61:'Внутренняя истина: давление познать неведомое.',62:'Детали: точные названия и факты для понимания.',63:'Сомнение: логическое давление проверить и убедиться.',64:'Замешательство: поток образов прошлого, ждущий смысла.'};
+const LA={1:['Исследователь','Основа и фундамент: потребность изучить тему до глубины, чтобы почувствовать опору.'],2:['Отшельник','Естественный талант, который раскрывается, когда зовут; нужны уединение и свобода от чужих ожиданий.'],3:['Мученик','Пробы и ошибки: понимание приходит через опыт того, что не работает.'],4:['Опортунист','Связи и окружение: тема раскрывается через близких людей и сеть контактов.'],5:['Еретик','Проекция и практические решения: от человека ждут универсального ответа.'],6:['Ролевая модель','Взгляд сверху и пример для других: объективность, которая приходит со временем.']};
+function renderInfo(c){
+ const g=c.gate,p=c.polar,l=c.line;
+ $('infTitle').textContent=`${g}.${l} — ${GN[g]}, ${l}-я линия`;
+ $('infBody').innerHTML=`<div class="inf-grid">
+ <div><h3>Ворота ${g} · ${esc(GN[g])}</h3><p class="sub">Гексаграмма «${esc(ICH[g])}» · ${esc(centerOf(g))}</p><p>${esc(GA[g])}</p></div>
+ <div><h3>${l}-я линия · ${esc(LA[l][0])}</h3><p>${esc(LA[l][1])}</p></div>
+ <div><h3>Полярность: ${p}.${l} · ${esc(GN[p])}</h3><p class="sub">Гексаграмма «${esc(ICH[p])}» · ${esc(centerOf(p))}</p><p>${esc(GA[p])}</p></div></div>`;
+}
+
+let GQSET=false;
+function renderGate(sg,sl,birth,D,c){
+ if(!GQSET){$('gq').value=c.gate;GQSET=true}
+ const G=+$('gq').value,dd=dnum(D),L=[];
+ for(let k=0;k<384;k++){const x=lineAt(sg,sl,k);if(x.gate!==G)continue;const st=startOf(birth,k),en=startOf(birth,k+1);
+  L.push({line:x.line,st,en,ag:fullMonths(birth,st),st2:dnum(en)<=dd?'прошла':dnum(st)<=dd?'идёт сейчас':'впереди'})}
+ const first=L[0],last=L[L.length-1],cont=L.every((x,i)=>!i||dnum(x.st)===dnum(L[i-1].en));
+ const head=cont?`<p class="gsum"><b>${G} — ${esc(GN[G])}</b>: с ${fmt(first.st)} (${age(first.ag)}) по ${fmt(last.en)}</p>`:
+  `<p class="gsum"><b>${G} — ${esc(GN[G])}</b>: это ворота вашего Солнца — тема идёт частями: в начале жизни и в конце 84-летнего цикла.</p>`;
+ $('gRes').innerHTML=head+`<div class="glist">${L.map(x=>`<div class="gi${x.st2==='идёт сейчас'?' now':''}"><div><span class="gl">${G}.${x.line}</span> ${LN[x.line]}</div><div class="gd">${fmt(x.st)} – ${fmt(x.en)}</div><div class="sub">с ${age(x.ag)} · ${x.st2}</div></div>`).join('')}</div>`;
+}
+function rows(sg,sl,birth,from,to,curJ,onlyGate){
+ let h='';
+ for(let k=from;k<=to;k++){const L=lineAt(sg,sl,k);if(onlyGate&&L.gate!==onlyGate)continue;
+  const st=startOf(birth,k),en=startOf(birth,k+1),Ms=fullMonths(birth,st);
+  h+=`<tr${k===curJ?' class="cur"':''}><td class="n">${L.theme<=0?'старт':L.theme}</td><td><span class="gl">${L.gate}.${L.line}</span> · ${L.polar}.${L.line}</td><td>${GN[L.gate]}</td><td class="n">${fmt(st)}</td><td class="n">${fmt(en)}</td><td class="n">${age(Ms)}</td></tr>`}
+ return h||'<tr><td colspan="6">Нет линий в этом диапазоне.</td></tr>';
+}
+let COMMIT=null;
+function liveHint(){$('manRow').hidden=!$('man').checked;const t=toIso($('td').value);$('tdShow').textContent=t?(t===todayISO()?'сегодня, ':'')+toDisp(t):'—'}
+function calc(scroll){const o=getForm();liveHint();const bad=!o.bd||!o.td||!o.tz||cmp(parse(o.td),parse(o.bd))<0;$('dateHint').hidden=!bad;if(bad)return;COMMIT=o;$('dirty').hidden=true;document.querySelector('main').classList.remove('empty');render();
+ if(scroll&&matchMedia('(max-width:860px)').matches)$('pCalc').scrollIntoView({behavior:'smooth'})}
+function render(){
+ const o=COMMIT;if(!o)return;MODE=o.mode||'d';
+ let auto;try{auto=sunFor(o)}catch(e){auto=null}
+ const [sg,sl]=o.man?o.man:(auto?[auto.gate,auto.line]:[null,null]);if(!sg)return;
+ const birth=parse(o.bd),D=parse(o.td);
+ if(cmp(D,birth)<0){$('bigGL').textContent='—';$('gName').textContent='Дата расчёта раньше рождения';return}
+ const r=compute(birth,sg,sl,D),c=r.cur,nx=lineAt(sg,sl,r.j+1);
+ const frac=(r.t-r.j)*100;
+ $('forDate').textContent='На '+fmt(D);
+ $('sunNote').innerHTML=`Чёрное Солнце: <b>${sg}.${sl}</b> (${esc(GN[sg])})${o.man?' — задано вручную':' — по дате, времени и городу'}. Сверьте с бодиграфом. ${o.man?'':'<button type="button" class="link" id="sunFix">Не совпадает?</button>'}`;
+ $('bigGL').textContent=c.gate+'.'+c.line;
+ $('gName').textContent=c.gate+' — '+GN[c.gate];
+ $('lName').textContent=c.line+'-я линия · '+LN[c.line];
+ $('prog').style.width=frac.toFixed(0)+'%';
+ const MD=MODE==='m';
+ $('kv').innerHTML=[
+  ['Возраст',age(r.M)+' '+r.ed+' дн'],['Прожито',r.M+' полных мес. и '+r.ed+' дн. = '+r.fm.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' мес. = '+r.days.toLocaleString('ru-RU')+' дн.'],['Коэффициент',r.x.toFixed(3)],
+  ...(MD&&!MONTH_DATES?[]:[['Линия идёт',fmt(r.start)+' – '+fmt(r.end)]]),
+  ['Полярность',c.polar+'.'+c.line+' '+GN[c.polar]],['Следующая',nx.gate+'.'+nx.line+(MD&&!MONTH_DATES?'':' с '+fmt(r.end))]
+ ].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+ $('phase').innerHTML=phase(r.M);
+ drawWheel(sg,sl,r.j,c);renderInfo(c);renderGate(sg,sl,birth,D,c);
+ const v=$('view').value;
+ $('tb').innerHTML=v==='near'?rows(sg,sl,birth,Math.max(0,r.j-3),r.j+12,r.j):rows(sg,sl,birth,0,383,r.j);
+}
+const cmp=(a,b)=>(a.y-b.y)||(a.m-b.m)||(a.d-b.d);
+$('calc').addEventListener('click',()=>calc(true));
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.id!=='tzq'){e.preventDefault();calc(true)}});
+const markDirty=()=>{if(COMMIT)$('dirty').hidden=false};
+$('f').addEventListener('input',e=>{if(e.target.id==='tzq')return;if(e.target.id==='bd'||e.target.id==='td')mask(e.target);if(e.target.id==='man'&&e.target.checked){const a=sunFor(getForm());if(a){$('mg').value=a.gate;$('ml').value=a.line}}liveHint();markDirty()});
+$('tdEdit').addEventListener('click',()=>{$('tdBox').hidden=false;$('td').focus()});
+$('sunNote').addEventListener('click',e=>{if(e.target.id!=='sunFix')return;const a=sunFor(COMMIT);$('more').open=true;$('man').checked=true;if(a){$('mg').value=a.gate;$('ml').value=a.line}liveHint();$('more').scrollIntoView({behavior:'smooth',block:'center'})});
+const VH={near:'Три прошедшие линии, текущая (подсвечена) и двенадцать следующих — что было недавно и что придёт в ближайшие 2–3 года.',all:'Весь путь от рождения до 84 лет с датами каждой линии — чтобы сверить темы с событиями жизни.'};
+const viewHelp=()=>{$('viewHelp').textContent=VH[$('view').value]};viewHelp();
+$('view').addEventListener('change',()=>{viewHelp();render()});
+$('gq').addEventListener('change',render);
+$('td').value=toDisp(todayISO());$('tz').value=myTz;$('tzq').value=tzLabel(myTz);liveHint();
+function route(){const h=location.hash,t=h==='#theory',hp=h==='#help',c=!t&&!hp;$('pCalc').hidden=!c;$('pTheory').hidden=!t;$('pHelp').hidden=!hp;$('tCalc').classList.toggle('on',c);$('tTheory').classList.toggle('on',t);$('tHelp').classList.toggle('on',hp)}
+window.addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+$('tryRa').addEventListener('click',()=>{setForm(PRE[0]);$('more').open=false;calc()});
+route();
+}
+</script>
+</body></html>
